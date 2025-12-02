@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestor de Semanas Libres - Vicerrectoría D. I.</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Configuración de Fuentes y Estilos -->
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@100..900&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f7f9fb;
+        }
+        /* Estilos base para inputs y selects */
+        .table-cell-input {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #e5e7eb;
+            border-radius: 4px;
+            box-sizing: border-box;
+            background-color: #ffffff;
+            transition: all 0.2s;
+        }
+        .table-cell-input:focus {
+            outline: none;
+            border-color: #0ea5e9; /* sky-500 */
+            box-shadow: 0 0 0 1px #0ea5e9;
+        }
+        /* Estilo para el select, para que se vea integrado con el color de la celda */
+        .table-cell-select {
+            padding: 4px; /* Ajuste de padding para select */
+            border: none;
+            background-color: transparent; /* Hace que el color de fondo de la celda se muestre */
+        }
+        /* Estilo específico para inputs de correo para darles más longitud */
+        .email-input {
+            min-width: 15rem; /* Asegura una longitud mínima para el correo */
+        }
+    </style>
+</head>
+<body class="p-4 md:p-8">
+    <div class="max-w-7xl mx-auto bg-white shadow-xl rounded-lg overflow-hidden">
+        <header class="p-6 bg-sky-700 text-white">
+            <!-- Título Principal con tamaño aumentado -->
+            <p class="text-3xl font-bold mb-1">Vicerrectoría de Desarrollo e Innovación</p>
+            <!-- Subtítulo "Gestor de Semanas Libres" con tamaño de texto menor -->
+            <h1 class="text-2xl font-semibold">Gestor de Semanas Libres</h1>
+            <p class="mt-1 text-sky-200">Los datos se guardan automáticamente y son compartidos.</p>
+            <div id="user-id-display" class="mt-2 text-sm">
+                ID de Usuario: <span id="user-id-value" class="font-mono bg-sky-800 p-1 rounded">Cargando...</span>
+            </div>
+        </header>
+
+        <main class="p-6">
+            <div id="loading-indicator" class="text-center p-8 text-lg font-semibold text-gray-500 hidden">
+                Cargando datos...
+            </div>
+            <div id="error-message" class="bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded relative hidden mb-4" role="alert">
+                <strong class="font-bold">Error:</strong>
+                <span id="error-text" class="block sm:inline"></span>
+            </div>
+
+            <div id="table-container" class="overflow-x-auto">
+                <table class="min-w-full divide-y divide-gray-200 border border-gray-300">
+                    <thead class="bg-gray-100">
+                        <tr>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Núm. de Personal</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Responsable de área</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Nombre del Colaborador</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Semana 22-26 dic</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Semana 29 dic-2 ene</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Correo</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider border-r border-gray-300">Teléfono</th>
+                            <th class="px-4 py-3 text-xs font-medium text-gray-500 uppercase tracking-wider">Observaciones</th>
+                        </tr>
+                    </thead>
+                    <tbody id="data-table-body" class="bg-white divide-y divide-gray-200">
+                        <!-- Las filas de datos se insertarán aquí por JavaScript -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="mt-6 flex justify-end items-center space-x-4">
+                <button id="download-button" class="px-6 py-2 bg-blue-500 text-white font-semibold rounded-lg shadow-md hover:bg-blue-600 transition duration-150">
+                    Descargar Documento (.doc horizontal)
+                </button>
+                <p id="save-status" class="text-sm text-gray-500 mr-4 italic">Esperando cambios...</p>
+                <button id="save-button" class="px-6 py-2 bg-green-500 text-white font-semibold rounded-lg shadow-md hover:bg-green-600 transition duration-150 disabled:opacity-50" disabled>
+                    <span id="button-text">Guardar Datos</span>
+                    <span id="button-spinner" class="hidden">
+                        <svg class="animate-spin -ml-1 mr-3 h-5 w-5 text-white inline" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        Guardando...
+                    </span>
+                </button>
+            </div>
+        </main>
+    </div>
+
+    <!-- Scripts de Firebase y Lógica de la Aplicación -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+        import { setLogLevel } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // Inicializar Firebase
+        setLogLevel('Debug');
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-app-id';
+        const firebaseConfig = JSON.parse(typeof __firebase_config !== 'undefined' ? __firebase_config : '{}');
+
+        if (!firebaseConfig || Object.keys(firebaseConfig).length === 0) {
+            document.getElementById('error-text').textContent = "Error: Configuración de Firebase no disponible.";
+            document.getElementById('error-message').classList.remove('hidden');
+            document.getElementById('loading-indicator').classList.add('hidden');
+            throw new Error("Firebase config is missing.");
+        }
+
+        const app = initializeApp(firebaseConfig);
+        const db = getFirestore(app);
+        const auth = getAuth(app);
+
+        // Referencias del DOM
+        const tableBody = document.getElementById('data-table-body');
+        const saveButton = document.getElementById('save-button');
+        const downloadButton = document.getElementById('download-button');
+        const saveStatus = document.getElementById('save-status');
+        const buttonText = document.getElementById('button-text');
+        const buttonSpinner = document.getElementById('button-spinner');
+
+        let isInitialized = false;
+        let dataCache = []; // Caché para la data actual
+        let unsavedChanges = false;
+        let userId = '';
+
+        // Definir la ruta de la base de datos (Pública para compartir datos)
+        const DOC_PATH = `artifacts/${appId}/public/data/seguimiento_personal/sheet_data`;
+
+        // Datos iniciales/estructura (Actualizados según solicitud del usuario)
+        const initialData = [
+            // --- Grupo 1: Área 1 (Milta Lora) ---
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 1, collaborator_name: 'Rosalía Roa', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'rosalia.roa@isfodosu.edu.do', phone: '829-599-6920', observations: 'Estaré solicitando diez (10) días de vacaciones del 29 de diciembre al 14 de enero de 2026' },
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 2, collaborator_name: 'Huanda Segura', week_22_26_dec: 'Disponible', week_29_2_jan: 'Disponible', email: 'huanda.segura@isfodosu.edu.do', phone: '809-909-0825', observations: '' },
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 3, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 4, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 5, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Área 1', manager_group: 'Milta Lora', line_num: 6, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+
+            // --- División 1: Recursos para el Aprendizaje (Ramón Vilorio) - Dos líneas adicionales añadidas ---
+            { isHeader: true, title: 'Recursos para el Aprendizaje' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 1, collaborator_name: 'Ramón Vilorio', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'ramon.vilorio@isfodosu.edu.do', phone: '829-961-2024', observations: 'Estaré solicitando 30 días de vacaciones a partir del 29 de diciembre hasta el 12 de febrero 2026' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 2, collaborator_name: 'Daiana Soto', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'daiana.soto@isfodosu.edu.do', phone: '', observations: '' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 3, collaborator_name: 'Juana Henríquez', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'juana.heriquez@isfodosu.edu.do', phone: '829-961-2030', observations: '' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 4, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 5, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 6, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 7, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' }, // NUEVA LÍNEA
+            { division: 'Recursos para el Aprendizaje', manager_group: 'Ramón Vilorio', line_num: 8, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' }, // NUEVA LÍNEA
+
+            // --- División 2: Desarrollo Profesoral (Luisa Acosta) - Nombre de división cambiado y Henmili Liranzo eliminada ---
+            { isHeader: true, title: 'Desarrollo Profesoral' },
+            { division: 'Desarrollo Profesoral', manager_group: 'Luisa Acosta', line_num: 1, collaborator_name: 'Luisa Acosta', week_22_26_dec: 'Disponible', week_29_2_jan: 'Disponible', email: 'luisa.acosta@isfodosu.edu.do', phone: '809-777-6426', observations: '' },
+            { division: 'Desarrollo Profesoral', manager_group: 'Luisa Acosta', line_num: 2, collaborator_name: 'María Isabel Hernández', week_22_26_dec: 'Disponible', week_29_2_jan: 'Disponible', email: 'mariai.hernandez@isfodosu.edu.do', phone: '809-708-5734', observations: '' },
+            { division: 'Desarrollo Profesoral', manager_group: 'Luisa Acosta', line_num: 3, collaborator_name: 'Katherine Montero', week_22_26_dec: 'Disponible', week_29_2_jan: 'Disponible', email: 'katherine.montero@isfodosu.edu.do', phone: '809-259-1580', observations: '' },
+            // La fila de Henmili Liranzo (line_num 4) ha sido eliminada.
+
+            // --- División 3: Div. de Plataformas Educativas (Juana del Carmen Henríquez) ---
+            { isHeader: true, title: 'Div. de Plataformas Educativas' },
+            { division: 'Plataformas Educativas', manager_group: 'Juana del Carmen Henríquez', line_num: 1, collaborator_name: 'Jean Carlos Jáquez', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'jean.jaquez@isfodosu.edu.do', phone: '809-820-1717', observations: 'Estaré solicitando diez (10) días de vacaciones del 29 de diciembre al 13 de enero de 2026' },
+            { division: 'Plataformas Educativas', manager_group: 'Juana del Carmen Henríquez', line_num: 2, collaborator_name: 'Nircido Díaz', week_22_26_dec: 'Disponible', week_29_2_jan: 'No Disponible', email: 'nircido.diaz@isfodosu.edu.do', phone: '829-870-4156', observations: '' },
+            { division: 'Plataformas Educativas', manager_group: 'Juana del Carmen Henríquez', line_num: 3, collaborator_name: 'Víctor Lorenzo', week_22_26_dec: '', week_29_2_jan: 'Disponible', email: 'victor.lorenzo@isfodosu.edu.do', phone: '829-703-5445', observations: '' },
+            { division: 'Plataformas Educativas', manager_group: 'Juana del Carmen Henríquez', line_num: 4, collaborator_name: 'Nicanor Concepción', week_22_26_dec: '', week_29_2_jan: 'Disponible', email: 'nicanor.concepcion@isfodosu.edu.do', phone: '809-545-1081', observations: '' },
+            { division: 'Plataformas Educativas', manager_group: 'Juana del Carmen Henríquez', line_num: 5, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+
+
+            // --- División 4: Div. de Desarrollo de Contenidos y Recursos Digitales (Juan Ernesto de Frías) ---
+            { isHeader: true, title: 'Div. de Desarrollo de Contenidos y Recursos Digitales' },
+            { division: 'Desarrollo de Contenidos', manager_group: 'Juan Ernesto de Frías', line_num: 1, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Desarrollo de Contenidos', manager_group: 'Juan Ernesto de Frías', line_num: 2, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Desarrollo de Contenidos', manager_group: 'Juan Ernesto de Frías', line_num: 3, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+
+            // --- División 5: Div. Gestión de Bibliotecas (Mercedes Flores) ---
+            { isHeader: true, title: 'Div. Gestión de Bibliotecas' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 1, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 2, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 3, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 4, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 5, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+            { division: 'Gestión de Bibliotecas', manager_group: 'Mercedes Flores', line_num: 6, collaborator_name: '', week_22_26_dec: '', week_29_2_jan: '', email: '', phone: '', observations: '' },
+        ];
+
+
+        /**
+         * Renderiza las filas de la tabla con los datos actuales, aplicando rowspan.
+         * @param {Array} data - El array de objetos con los datos de la hoja.
+         */
+        function renderTable(data) {
+            tableBody.innerHTML = '';
+            dataCache = data; // Actualizar el caché de datos
+
+            let currentRowspanMap = {}; // Mapa para rastrear el rowspan de cada manager
+            let currentDivision = null; // Para reiniciar el conteo al cambiar de división
+
+            data.forEach((row, index) => {
+                if (row.isHeader) {
+                    // Fila de cabecera de división (celda grande)
+                    const headerRow = document.createElement('tr');
+                    // Colores institucionales
+                    headerRow.className = 'bg-sky-100 hover:bg-sky-200';
+                    headerRow.innerHTML = `
+                        <!-- Colspan 8 para cubrir todas las columnas después de la nueva adición -->
+                        <td colspan="8" class="px-4 py-3 text-center text-sm font-bold text-sky-800 uppercase tracking-wider border-t border-b border-sky-300">
+                            ${row.title}
+                        </td>
+                    `;
+                    tableBody.appendChild(headerRow);
+                    currentDivision = null; // Reiniciar la división
+                    return;
+                }
+
+                // 1. Lógica para manejar el conteo de rowspan por grupo de manager
+                const managerGroupName = row.manager_group;
+
+                if (row.division !== currentDivision) {
+                    currentDivision = row.division;
+                    currentRowspanMap = {}; // Reiniciar el mapa al cambiar de división
+                }
+
+                // Si no se ha calculado el rowspan para este manager en la división, calcularlo
+                if (managerGroupName && currentRowspanMap[managerGroupName] === undefined) {
+                    let spanCount = 0;
+                    // Contar filas consecutivas para este manager en el segmento de la división
+                    for (let i = index; i < data.length; i++) {
+                        if (data[i].isHeader || data[i].division !== currentDivision || data[i].manager_group !== managerGroupName) {
+                            break;
+                        }
+                        spanCount++;
+                    }
+                    currentRowspanMap[managerGroupName] = spanCount;
+                }
+
+                const span = currentRowspanMap[managerGroupName] || 0;
+
+                // 2. Renderizar la fila
+                const tr = document.createElement('tr');
+                tr.dataset.index = index;
+                tr.dataset.division = row.division; 
+
+                // Color de fila por defecto (rayado)
+                tr.className = (index % 2 === 0 ? 'bg-gray-50' : 'bg-white') + ' hover:bg-gray-100 transition duration-100';
+
+
+                let managerCellHTML = '';
+
+                if (span > 0) {
+                    // Renderizar la celda del Responsable con Rowspan (alineación vertical centrada)
+                    managerCellHTML = `
+                        <td rowspan="${span}" class="px-2 py-2 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-300 bg-sky-50 text-center align-middle">
+                            <div class="p-2 font-semibold text-sky-700 flex items-center justify-center h-full">
+                                ${managerGroupName}
+                            </div>
+                        </td>
+                    `;
+                    // Marcar que el rowspan ya se ha renderizado para las filas subsiguientes
+                    currentRowspanMap[managerGroupName] = 0;
+                }
+
+                // Fila de datos normal
+                tr.innerHTML = `
+                    <td class="px-4 py-2 whitespace-nowrap text-sm font-medium text-gray-900 border-r border-gray-300 bg-gray-200 text-center">
+                        ${row.line_num}
+                    </td>
+                    ${managerCellHTML}
+                    ${createInputCell(row.collaborator_name, 'collaborator_name', index)}
+                    ${createStatusSelectCell(row.week_22_26_dec, 'week_22_26_dec', index)}
+                    ${createStatusSelectCell(row.week_29_2_jan, 'week_29_2_jan', index)}
+                    ${createInputCell(row.email, 'email', index, 'email', 'email-input')} <!-- Clase email-input para más longitud -->
+                    ${createInputCell(row.phone, 'phone', index, 'tel')}
+                    ${createInputCell(row.observations, 'observations', index)}
+                `;
+                tableBody.appendChild(tr);
+            });
+
+            // Adjuntar listener de cambios a los nuevos inputs y selects
+            document.querySelectorAll('.table-cell-input').forEach(input => {
+                input.addEventListener('input', handleInputChange);
+                input.addEventListener('change', handleInputChange);
+            });
+            updateSaveButton(false);
+        }
+
+        /**
+         * Crea la estructura HTML para una celda de entrada de texto regular.
+         */
+        function createInputCell(value, fieldName, index, inputType = 'text', additionalClass = '') {
+            return `
+                <td class="px-2 py-2 text-sm text-gray-500 border-r border-gray-300">
+                    <input
+                        type="${inputType}"
+                        class="table-cell-input ${additionalClass}"
+                        data-field="${fieldName}"
+                        data-index="${index}"
+                        value="${value}"
+                        placeholder="..."
+                    />
+                </td>
+            `;
+        }
+
+        /**
+         * Crea la estructura HTML para una celda de selección de estado (dropdown) con color condicional.
+         * @param {string} value - Valor actual de la celda.
+         * @param {string} fieldName - Nombre del campo.
+         * @param {number} index - Índice de la fila en dataCache.
+         */
+        function createStatusSelectCell(value, fieldName, index) {
+            let bgColorClass = '';
+            const normalizedValue = (value || '').toLowerCase().trim();
+
+            if (normalizedValue === 'disponible') {
+                bgColorClass = 'bg-green-100'; // Fondo verde claro
+            } else if (normalizedValue === 'no disponible') {
+                bgColorClass = 'bg-red-100'; // Fondo rojo claro
+            }
+            
+            // Dropdown (Select) HTML
+            return `
+                <td class="px-2 py-2 whitespace-nowrap text-sm text-gray-700 border-r border-gray-300 ${bgColorClass}" data-field="${fieldName}" data-index="${index}">
+                    <select
+                        class="table-cell-input table-cell-select w-full p-1 border-none rounded-md bg-transparent focus:ring-sky-500 focus:border-sky-500"
+                        data-field="${fieldName}"
+                        data-index="${index}"
+                    >
+                        <option value="">Seleccionar</option>
+                        <option value="Disponible" ${value === 'Disponible' ? 'selected' : ''}>Disponible</option>
+                        <option value="No Disponible" ${value === 'No Disponible' ? 'selected' : ''}>No Disponible</option>
+                    </select>
+                </td>
+            `;
+        }
+
+
+        /**
+         * Maneja los cambios en los campos de entrada/select de la tabla.
+         */
+        function handleInputChange(event) {
+            const element = event.target;
+            const index = parseInt(element.dataset.index);
+            const field = element.dataset.field;
+            const newValue = element.value;
+            
+            // 1. Actualizar el caché de datos
+            if (dataCache[index] && field) {
+                dataCache[index][field] = newValue;
+                if (!unsavedChanges) {
+                    unsavedChanges = true;
+                    updateSaveButton(true);
+                    saveStatus.textContent = 'Hay cambios sin guardar...';
+                }
+            }
+            
+            // 2. Lógica de color condicional solo para las columnas de semana (<select>)
+            const isStatusColumn = field === 'week_22_26_dec' || field === 'week_29_2_jan';
+            
+            if (isStatusColumn) {
+                // --- Lógica de COLOR de CELDA para TODO el documento ---
+                const parentTd = element.closest('td');
+                const normalizedValue = newValue.toLowerCase().trim();
+
+                // Reset classes: Eliminar los colores posibles
+                parentTd.classList.remove('bg-green-100', 'bg-red-100', 'bg-blue-100');
+
+                // Aplicar el nuevo color
+                if (normalizedValue === 'disponible') {
+                    parentTd.classList.add('bg-green-100'); // Fondo verde claro para Disponible
+                } else if (normalizedValue === 'no disponible') {
+                    parentTd.classList.add('bg-red-100'); // Fondo rojo claro para No Disponible
+                }
+            }
+        }
+
+        /**
+         * Genera y descarga un archivo HTML con extensión .doc, conservando el formato de tabla
+         * y aplicando estilos para orientación horizontal (landscape) al imprimir.
+         */
+        function downloadDocument() {
+            if (!dataCache || dataCache.length === 0) {
+                saveStatus.textContent = 'No hay datos para descargar.';
+                setTimeout(() => saveStatus.textContent = 'Esperando cambios...', 3000);
+                return;
+            }
+
+            // 1. Iniciar la estructura HTML con estilos para impresión horizontal
+            const styles = `
+                <style>
+                    /* Ajuste para orientación horizontal y margen uniforme de 1cm */
+                    @page { 
+                        size: landscape; 
+                        margin: 1cm; 
+                    }
+                    body { 
+                        font-family: 'Inter', sans-serif;
+                        width: 100%;
+                        margin: 0;
+                        padding: 0;
+                    }
+                    
+                    /* Contenedor principal para centrar el contenido horizontalmente */
+                    .content-wrapper {
+                        width: 100%; 
+                    }
+                    
+                    /* Centrar el título y la información del documento */
+                    h1, .document-info {
+                        text-align: center;
+                        margin-bottom: 15px;
+                    }
+
+                    /* Estilos para asegurar que la tabla se vea bien en el documento */
+                    table { 
+                        width: 100%; 
+                        border-collapse: collapse; 
+                        margin-bottom: 20px; 
+                        table-layout: fixed; /* CRÍTICO: Garantiza que los anchos de columna se respeten para el ajuste horizontal */
+                    }
+                    th, td { border: 1px solid #ccc; padding: 8px; text-align: left; vertical-align: middle; font-size: 10pt; word-wrap: break-word; }
+                    th { background-color: #f3f4f6; font-weight: bold; color: #374151; text-transform: uppercase; }
+                    .manager-cell { background-color: #e0f2fe; color: #075985; font-weight: 600; text-align: center; }
+                    .header-row td { background-color: #bae6fd; color: #0369a1; font-weight: 700; text-align: center; border: 2px solid #38bdf8; }
+                    
+                    /* Colores condicionales */
+                    .bg-green-100 { background-color: #d1fae5; } /* Disponible (verde claro) */
+                    .bg-red-100 { background-color: #fee2e2; } /* No Disponible (rojo claro) */
+                    .text-center { text-align: center; }
+                    
+                    /* Ajustar ancho de columnas para formato horizontal (suma 100%) - CRÍTICO para ajuste horizontal */
+                    .col-num { width: 5%; }
+                    .col-manager { width: 10%; }
+                    .col-collaborator { width: 15%; }
+                    .col-week { width: 10%; } /* 2x 10% = 20% */
+                    .col-email { width: 15%; }
+                    .col-phone { width: 10%; }
+                    .col-observations { width: 25%; } /* 5+10+15+20+15+10+25 = 100% */
+                </style>
+            `;
+
+            let tableHtml = `
+                <div class="content-wrapper">
+                    <h1>Gestor de Semanas Libres - Vicerrectoría de Desarrollo e Innovación</h1>
+                    <p class="document-info">Generado el: ${new Date().toLocaleString('es-DO')}</p>
+                    
+                    <table>
+                        <thead>
+                            <tr>
+                                <th class="col-num">Núm. de Personal</th>
+                                <th class="col-manager">Responsable de área</th>
+                                <th class="col-collaborator">Nombre del Colaborador</th>
+                                <th class="col-week">Semana 22-26 dic</th>
+                                <th class="col-week">Semana 29 dic-2 ene</th>
+                                <th class="col-email">Correo</th>
+                                <th class="col-phone">Teléfono</th>
+                                <th class="col-observations">Observaciones</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+            `;
+
+            let currentRowspanMap = {};
+            let currentDivision = null;
+
+            // 2. Llenar la tabla con los datos del caché
+            dataCache.forEach((row, index) => {
+                if (row.isHeader) {
+                    tableHtml += `
+                        <tr class="header-row">
+                            <td colspan="8">${row.title}</td>
+                        </tr>
+                    `;
+                    currentDivision = null;
+                    return;
+                }
+
+                // Lógica de Rowspan para la columna de Responsable de área
+                const managerGroupName = row.manager_group;
+                
+                if (row.division !== currentDivision) {
+                    currentDivision = row.division;
+                    currentRowspanMap = {}; // Reiniciar el mapa al cambiar de división
+                }
+
+                // 1. Calcular el rowspan si aún no está en el mapa (undefined)
+                if (managerGroupName && currentRowspanMap[managerGroupName] === undefined) {
+                    let spanCount = 0;
+                    for (let i = index; i < dataCache.length; i++) {
+                        // Contar filas consecutivas con el mismo manager y división
+                        if (dataCache[i].isHeader || dataCache[i].division !== currentDivision || dataCache[i].manager_group !== managerGroupName) {
+                            break;
+                        }
+                        spanCount++;
+                    }
+                    // Guardar el conteo real en el mapa para usarlo en esta iteración
+                    currentRowspanMap[managerGroupName] = spanCount; 
+                }
+
+                const span = currentRowspanMap[managerGroupName] || 0;
+                let managerCellHTML = '';
+
+                if (span > 0) {
+                    // 2. Renderizar la celda y CONSUMIR el rowspan
+                    managerCellHTML = `
+                        <td rowspan="${span}" class="manager-cell col-manager">
+                            ${managerGroupName}
+                        </td>
+                    `;
+                    // 3. Marcar el mapa como CONSUMIDO (0) para las siguientes filas del grupo
+                    currentRowspanMap[managerGroupName] = 0; 
+                }
+                
+                // Clases de color para las semanas
+                const week1Class = (row.week_22_26_dec || '').toLowerCase().trim() === 'disponible' ? 'bg-green-100' : (row.week_22_26_dec || '').toLowerCase().trim() === 'no disponible' ? 'bg-red-100' : '';
+                const week2Class = (row.week_29_2_jan || '').toLowerCase().trim() === 'disponible' ? 'bg-green-100' : (row.week_29_2_jan || '').toLowerCase().trim() === 'no disponible' ? 'bg-red-100' : '';
+
+
+                tableHtml += `
+                    <tr>
+                        <td class="text-center col-num">${row.line_num}</td>         <!-- 1. Núm. de Personal -->
+                        ${managerCellHTML}                                          <!-- 2. Responsable de área (Aplica rowspan o está vacío) -->
+                        <td class="col-collaborator">${row.collaborator_name}</td>  <!-- 3. Nombre del Colaborador -->
+                        <td class="${week1Class} text-center col-week">${row.week_22_26_dec}</td>  <!-- 4. Semana 22-26 dic -->
+                        <td class="${week2Class} text-center col-week">${row.week_29_2_jan}</td>  <!-- 5. Semana 29 dic-2 ene -->
+                        <td class="col-email">${row.email}</td>                     <!-- 6. Correo -->
+                        <td class="col-phone">${row.phone}</td>                     <!-- 7. Teléfono -->
+                        <td class="col-observations">${row.observations}</td>       <!-- 8. Observaciones -->
+                    </tr>
+                `;
+            });
+
+            tableHtml += `
+                        </tbody>
+                    </table>
+                </div> <!-- Cierre de content-wrapper -->
+            `;
+            
+            // Estructura completa de HTML para compatibilidad con Word
+            const fullHtml = `
+                <!DOCTYPE html>
+                <html lang="es">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Seguimiento de Personal</title>
+                    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+                    ${styles}
+                </head>
+                <body>
+                    ${tableHtml}
+                </body>
+                </html>
+            `;
+
+            // 3. Crear el Blob con el tipo MIME HTML y descargar como .doc
+            const blob = new Blob([fullHtml], { type: 'text/html;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', 'seguimiento_personal_horizontal.doc'); // Extensión .doc para abrir en procesadores de texto
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        /**
+         * Habilita o deshabilita el botón de guardar y su apariencia.
+         */
+        function updateSaveButton(canSave, isSaving = false) {
+            saveButton.disabled = !canSave || isSaving;
+            saveButton.classList.toggle('bg-green-500', canSave && !isSaving);
+            saveButton.classList.toggle('hover:bg-green-600', canSave && !isSaving);
+            saveButton.classList.toggle('bg-gray-400', !canSave && !isSaving);
+            saveButton.classList.toggle('bg-blue-500', isSaving);
+            saveButton.classList.toggle('hover:bg-blue-600', isSaving);
+
+            buttonText.classList.toggle('hidden', isSaving);
+            buttonSpinner.classList.toggle('hidden', !isSaving);
+        }
+
+        /**
+         * Guarda los datos en Firestore.
+         */
+        async function saveData() {
+            if (!isInitialized || !unsavedChanges) return;
+
+            updateSaveButton(true, true); // Deshabilitar y mostrar spinner
+
+            try {
+                // Filtrar el caché de datos para solo guardar la estructura relevante
+                const dataToSave = dataCache.map(row => {
+                    // Usar desestructuración para crear una copia limpia
+                    if (row.isHeader) return { isHeader: true, title: row.title };
+                    return {
+                        line_num: row.line_num,
+                        division: row.division || '',
+                        manager_group: row.manager_group || '',
+                        collaborator_name: row.collaborator_name || '',
+                        week_22_26_dec: row.week_22_26_dec || '',
+                        week_29_2_jan: row.week_29_2_jan || '',
+                        email: row.email || '',
+                        phone: row.phone || '',
+                        observations: row.observations || '',
+                    };
+                });
+
+                await setDoc(doc(db, DOC_PATH), {
+                    data: dataToSave,
+                    updated_by_user_id: userId,
+                    timestamp: new Date().toISOString()
+                });
+
+                unsavedChanges = false;
+                saveStatus.textContent = 'Datos guardados en la nube con éxito.';
+
+            } catch (error) {
+                console.error("Error al guardar los datos:", error);
+                saveStatus.textContent = `Error al guardar: ${error.message}`;
+            } finally {
+                updateSaveButton(false);
+            }
+        }
+
+        // ------------------------------------
+        // Lógica de Inicialización y Autenticación
+        // ------------------------------------
+
+        async function initApp() {
+            try {
+                document.getElementById('loading-indicator').classList.remove('hidden');
+
+                // 1. Autenticación
+                const initialAuthToken = typeof __initial_auth_token !== 'undefined' ? __initial_auth_token : null;
+                if (initialAuthToken) {
+                    await signInWithCustomToken(auth, initialAuthToken);
+                } else {
+                    await signInAnonymously(auth);
+                }
+                userId = auth.currentUser?.uid || crypto.randomUUID();
+                document.getElementById('user-id-value').textContent = userId;
+
+                isInitialized = true;
+
+                // 2. Listener de Firestore (Carga inicial y actualizaciones en tiempo real)
+                onSnapshot(doc(db, DOC_PATH), (docSnapshot) => {
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                    if (docSnapshot.exists()) {
+                        const cloudData = docSnapshot.data();
+                        console.log("Datos cargados de Firestore:", cloudData);
+                        renderTable(cloudData.data);
+                        saveStatus.textContent = `Última actualización: ${new Date(cloudData.timestamp).toLocaleTimeString()}`;
+                    } else {
+                        // Si no hay datos, cargar los datos iniciales
+                        console.log("No se encontraron datos en la nube. Cargando datos iniciales.");
+                        renderTable(initialData);
+                        // Permitir guardar los datos iniciales
+                        unsavedChanges = true;
+                        updateSaveButton(true);
+                        saveStatus.textContent = 'Datos iniciales listos para guardar.';
+                    }
+                }, (error) => {
+                    document.getElementById('loading-indicator').classList.add('hidden');
+                    document.getElementById('error-text').textContent = `Error al conectar con la base de datos: ${error.message}`;
+                    document.getElementById('error-message').classList.remove('hidden');
+                    console.error("Error en onSnapshot:", error);
+                });
+
+                // 3. Conectar botones
+                downloadButton.addEventListener('click', downloadDocument); // Usar la función de descarga
+                saveButton.addEventListener('click', saveData);
+
+            } catch (error) {
+                document.getElementById('loading-indicator').classList.add('hidden');
+                document.getElementById('error-text').textContent = `Error de autenticación o inicialización: ${error.message}`;
+                document.getElementById('error-message').classList.remove('hidden');
+                console.error("Error en initApp:", error);
+            }
+        }
+
+        window.onload = initApp;
+    </script>
+</body>
+</html>
